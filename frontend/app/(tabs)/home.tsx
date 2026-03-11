@@ -22,6 +22,13 @@ import { portraitSlides, workerPortraits } from "../../src/data/portraits";
 import { getCategories, getWorkers } from "../../src/services/api";
 import type { Category, Worker } from "../../src/types";
 
+const CONTAIN_IMAGE_KEYS = new Set([
+  "electrician",
+  "plumber",
+  "illustration_electrician",
+  "illustration_plumber",
+]);
+
 export default function HomeScreen() {
   const router = useRouter();
   const sliderRef = useRef<ScrollView>(null);
@@ -108,7 +115,14 @@ export default function HomeScreen() {
                 <View style={styles.collageGrid}>
                   {slide.map((key, index) => (
                     <View key={`${key}-${index}`} style={styles.collageCell}>
-                      <Image source={{ uri: workerPortraits[key] }} style={styles.collageImage} />
+                      <Image
+                        source={{ uri: workerPortraits[key] }}
+                        style={
+                          CONTAIN_IMAGE_KEYS.has(key)
+                            ? styles.collageImageContain
+                            : styles.collageImageCover
+                        }
+                      />
                     </View>
                   ))}
                 </View>
@@ -257,8 +271,15 @@ const styles = StyleSheet.create({
   hero: { borderRadius: 18, overflow: "hidden", position: "relative" },
   heroSlide: { height: 190, position: "relative" },
   collageGrid: { flex: 1, flexDirection: "row", flexWrap: "wrap" },
-  collageCell: { width: "50%", height: "50%" },
-  collageImage: { width: "100%", height: "100%", resizeMode: "cover" },
+  collageCell: { width: "50%", height: "50%", backgroundColor: "#E2E8F0" },
+  collageImageCover: { width: "100%", height: "100%", resizeMode: "cover" },
+  collageImageContain: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "contain",
+    backgroundColor: "#F8FAFC",
+    padding: 4,
+  },
   heroOverlay: {
     position: "absolute",
     left: 0,
