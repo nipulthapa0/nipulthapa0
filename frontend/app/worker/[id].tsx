@@ -13,9 +13,9 @@ import {
   View,
 } from "react-native";
 
-import { heroImageBase64 } from "../data/images";
-import { getReviews, getWorker } from "../services/api";
-import type { Review, Worker } from "../types";
+import { heroImageBase64 } from "../../src/data/images";
+import { getReviews, getWorker } from "../../src/services/api";
+import type { Review, Worker } from "../../src/types";
 
 export default function WorkerDetailScreen() {
   const router = useRouter();

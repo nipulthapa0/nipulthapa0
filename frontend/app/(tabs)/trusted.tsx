@@ -11,8 +11,8 @@ import {
   View,
 } from "react-native";
 
-import { getWorkers } from "../services/api";
-import type { Worker } from "../types";
+import { getWorkers } from "../../src/services/api";
+import type { Worker } from "../../src/types";
 
 export default function TrustedScreen() {
   const router = useRouter();

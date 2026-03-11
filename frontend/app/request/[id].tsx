@@ -13,7 +13,7 @@ import {
   View,
 } from "react-native";
 
-import { postJobRequest } from "../services/api";
+import { postJobRequest } from "../../src/services/api";
 
 type FormState = {
   customer_name: string;

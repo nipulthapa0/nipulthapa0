@@ -39,6 +39,8 @@ export default function TabsLayout() {
         options={{
           title: "Discover",
           tabBarIcon: HomeIcon,
+          tabBarButtonTestID: "tab-discover",
+          tabBarAccessibilityLabel: "tab-discover",
         }}
       />
       <Tabs.Screen
@@ -46,6 +48,8 @@ export default function TabsLayout() {
         options={{
           title: "Trusted",
           tabBarIcon: TrustedIcon,
+          tabBarButtonTestID: "tab-trusted",
+          tabBarAccessibilityLabel: "tab-trusted",
         }}
       />
       <Tabs.Screen
@@ -53,6 +57,8 @@ export default function TabsLayout() {
         options={{
           title: "Requests",
           tabBarIcon: RequestsIcon,
+          tabBarButtonTestID: "tab-requests",
+          tabBarAccessibilityLabel: "tab-requests",
         }}
       />
     </Tabs>

@@ -16,9 +16,9 @@ import {
 } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
-import { categoryMeta, heroImageBase64 } from "../data/images";
-import { getCategories, getWorkers } from "../services/api";
-import type { Category, Worker } from "../types";
+import { categoryMeta, heroImageBase64 } from "../../src/data/images";
+import { getCategories, getWorkers } from "../../src/services/api";
+import type { Category, Worker } from "../../src/types";
 
 export default function HomeScreen() {
   const router = useRouter();

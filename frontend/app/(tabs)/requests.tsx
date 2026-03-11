@@ -10,8 +10,8 @@ import {
   View,
 } from "react-native";
 
-import { getJobRequests } from "../services/api";
-import type { JobRequest } from "../types";
+import { getJobRequests } from "../../src/services/api";
+import type { JobRequest } from "../../src/types";
 
 export default function RequestsScreen() {
   const [phone, setPhone] = useState("");

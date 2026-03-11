@@ -12,8 +12,8 @@ import {
   View,
 } from "react-native";
 
-import { getChatMessages, postChatMessage } from "../services/api";
-import type { ChatMessage } from "../types";
+import { getChatMessages, postChatMessage } from "../../src/services/api";
+import type { ChatMessage } from "../../src/types";
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
