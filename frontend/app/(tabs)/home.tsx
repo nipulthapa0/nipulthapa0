@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -12,16 +12,22 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
-import { categoryMeta, heroImageBase64 } from "../../src/data/images";
+import { categoryMeta } from "../../src/data/images";
+import { portraitSlides, workerPortraits } from "../../src/data/portraits";
 import { getCategories, getWorkers } from "../../src/services/api";
 import type { Category, Worker } from "../../src/types";
 
 export default function HomeScreen() {
   const router = useRouter();
+  const sliderRef = useRef<ScrollView>(null);
+  const { width } = useWindowDimensions();
+  const heroWidth = width - 32;
+
   const [categories, setCategories] = useState<Category[]>([]);
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,6 +35,7 @@ export default function HomeScreen() {
   const [city, setCity] = useState("Bengaluru");
   const [search, setSearch] = useState("");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [currentSlide, setCurrentSlide] = useState(0);
 
   const fetchWorkers = useCallback(async () => {
     setLoading(true);
@@ -55,6 +62,23 @@ export default function HomeScreen() {
     fetchWorkers();
   }, [fetchWorkers]);
 
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentSlide((prev) => {
+        const next = (prev + 1) % portraitSlides.length;
+        sliderRef.current?.scrollTo({ x: heroWidth * next, animated: true });
+        return next;
+      });
+    }, 3200);
+
+    return () => clearInterval(interval);
+  }, [heroWidth]);
+
+  const onHeroScrollEnd = (event: any) => {
+    const index = Math.round(event.nativeEvent.contentOffset.x / heroWidth);
+    setCurrentSlide(index);
+  };
+
   const useGps = async () => {
     const permission = await Location.requestForegroundPermissionsAsync();
     if (permission.status !== "granted") {
@@ -71,10 +95,38 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Animated.View entering={FadeInDown.duration(500)} style={styles.hero}>
-          <Image source={{ uri: heroImageBase64 }} style={styles.heroImage} />
-          <View style={styles.heroOverlay}>
-            <Text style={styles.heroTitle}>Find trusted workers in {city}</Text>
-            <Text style={styles.heroSubtitle}>Call, chat, or book instantly.</Text>
+          <ScrollView
+            ref={sliderRef}
+            horizontal
+            pagingEnabled
+            onMomentumScrollEnd={onHeroScrollEnd}
+            showsHorizontalScrollIndicator={false}
+            scrollEventThrottle={16}
+          >
+            {portraitSlides.map((slide, slideIndex) => (
+              <View key={`slide-${slideIndex}`} style={[styles.heroSlide, { width: heroWidth }]}>
+                <View style={styles.collageGrid}>
+                  {slide.map((key, index) => (
+                    <View key={`${key}-${index}`} style={styles.collageCell}>
+                      <Image source={{ uri: workerPortraits[key] }} style={styles.collageImage} />
+                    </View>
+                  ))}
+                </View>
+                <View style={styles.heroOverlay}>
+                  <Text style={styles.heroTitle}>Find trusted workers in {city}</Text>
+                  <Text style={styles.heroSubtitle}>Real workers. Fast booking. Verified trust signals.</Text>
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+
+          <View style={styles.heroDots}>
+            {portraitSlides.map((_, index) => (
+              <View
+                key={`dot-${index}`}
+                style={[styles.heroDot, index === currentSlide && styles.heroDotActive]}
+              />
+            ))}
           </View>
         </Animated.View>
 
@@ -203,10 +255,35 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#F8FAFC" },
   content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 120, gap: 16 },
   hero: { borderRadius: 18, overflow: "hidden", position: "relative" },
-  heroImage: { width: "100%", height: 170 },
-  heroOverlay: { position: "absolute", left: 14, right: 14, bottom: 14, gap: 4 },
+  heroSlide: { height: 190, position: "relative" },
+  collageGrid: { flex: 1, flexDirection: "row", flexWrap: "wrap" },
+  collageCell: { width: "50%", height: "50%" },
+  collageImage: { width: "100%", height: "100%", resizeMode: "cover" },
+  heroOverlay: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    backgroundColor: "rgba(2, 6, 23, 0.58)",
+    gap: 4,
+  },
   heroTitle: { color: "white", fontSize: 26, fontWeight: "800" },
   heroSubtitle: { color: "#E2E8F0", fontSize: 14, fontWeight: "500" },
+  heroDots: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    flexDirection: "row",
+    gap: 6,
+    backgroundColor: "rgba(2,6,23,0.35)",
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  heroDot: { width: 6, height: 6, borderRadius: 999, backgroundColor: "#94A3B8" },
+  heroDotActive: { backgroundColor: "#FFFFFF", width: 16 },
   searchRow: { flexDirection: "row", gap: 10 },
   input: {
     backgroundColor: "#FFFFFF",
