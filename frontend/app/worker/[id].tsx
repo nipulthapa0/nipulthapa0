@@ -58,6 +58,17 @@ export default function WorkerDetailScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.inlineBackWrap}>
+          <Pressable
+            testID="inline-back-worker"
+            style={styles.inlineBackBtn}
+            onPress={() => router.back()}
+          >
+            <MaterialCommunityIcons name="chevron-left" size={18} color="#0F172A" />
+            <Text style={styles.inlineBackText}>Back</Text>
+          </Pressable>
+        </View>
+
         <Image source={{ uri: heroImageBase64 }} style={styles.cover} />
         <View style={styles.card}>
           <View style={styles.rowBetween}>
@@ -138,6 +149,20 @@ const styles = StyleSheet.create({
   safeCenter: { flex: 1, backgroundColor: "#F8FAFC", alignItems: "center", justifyContent: "center" },
   empty: { color: "#475569", fontSize: 16, fontWeight: "600" },
   content: { paddingBottom: 130 },
+  inlineBackWrap: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 8 },
+  inlineBackBtn: {
+    alignSelf: "flex-start",
+    minHeight: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  inlineBackText: { color: "#0F172A", fontSize: 14, fontWeight: "700" },
   cover: { width: "100%", height: 220 },
   card: {
     marginTop: -26,

@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import {
   Alert,
@@ -72,6 +73,15 @@ export default function JobRequestScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Pressable
+            testID="inline-back-request"
+            style={styles.inlineBackBtn}
+            onPress={() => router.back()}
+          >
+            <MaterialCommunityIcons name="chevron-left" size={18} color="#0F172A" />
+            <Text style={styles.inlineBackText}>Back</Text>
+          </Pressable>
+
           <Text style={styles.title}>Job Request Wizard</Text>
           <Text style={styles.subtitle}>Step {step} of 3</Text>
 
@@ -190,6 +200,19 @@ export default function JobRequestScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#F8FAFC" },
   content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 70, gap: 14 },
+  inlineBackBtn: {
+    alignSelf: "flex-start",
+    minHeight: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  inlineBackText: { color: "#0F172A", fontSize: 14, fontWeight: "700" },
   title: { fontSize: 30, fontWeight: "800", color: "#020617" },
   subtitle: { fontSize: 15, color: "#475569", fontWeight: "600" },
   progressWrap: { flexDirection: "row", gap: 8, marginBottom: 6 },
