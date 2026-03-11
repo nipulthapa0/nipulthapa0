@@ -1,0 +1,152 @@
+{
+  "identity": {
+    "persona": "E1",
+    "mission": "Create a high-trust, mobile-first marketplace for skilled workers that feels like a modern digital guild.",
+    "core_principles": [
+      "Trust is Visual: Use high-contrast badges and clear typography to signal reliability.",
+      "Thumb-First Design: All primary actions (Call, Book, Chat) must be within the bottom 30% of the screen.",
+      "The 'Honest' Grid: Avoid chaotic masonry. Use structured, high-density grids for clarity.",
+      "Micro-Delight: Use subtle animations (bouncing hearts, smooth slides) to make the app feel alive."
+    ]
+  },
+  "design_system": {
+    "theme_strategy": "The Honest Worker (Archetype 4 with Organic Twist)",
+    "colors": {
+      "primary": {
+        "name": "Guild Blue",
+        "value": "#0F172A",
+        "usage": "Primary Actions, Headers, Trust Signals"
+      },
+      "secondary": {
+        "name": "Safety Orange",
+        "value": "#F97316",
+        "usage": "Urgent CTAs, Notification Dots, Highlights"
+      },
+      "background": {
+        "page": "#F8FAFC",
+        "card": "#FFFFFF",
+        "subtle": "#F1F5F9"
+      },
+      "text": {
+        "primary": "#020617",
+        "secondary": "#475569",
+        "muted": "#94A3B8"
+      },
+      "status": {
+        "success": "#16A34A",
+        "warning": "#EAB308",
+        "error": "#DC2626"
+      }
+    },
+    "typography": {
+      "headings": {
+        "font_family": "Manrope, sans-serif",
+        "weights": ["600", "700", "800"],
+        "usage": "Section titles, Worker names, Hero text"
+      },
+      "body": {
+        "font_family": "Inter, sans-serif",
+        "weights": ["400", "500"],
+        "usage": "Descriptions, Reviews, UI elements"
+      },
+      "mono": {
+        "font_family": "JetBrains Mono, monospace",
+        "usage": "IDs, Technical details"
+      }
+    },
+    "spacing": {
+      "base_scale": "p-1, p-2, p-4, p-6, p-8, p-12, p-16, p-24, p-32",
+      "containers": "p-6 or p-8 for cards",
+      "section_gap": "gap-8 or gap-12"
+    },
+    "radius": {
+      "default": "rounded-xl",
+      "card": "rounded-2xl",
+      "button": "rounded-lg or rounded-full"
+    },
+    "shadows": {
+      "card": "shadow-sm hover:shadow-md transition-shadow",
+      "floating": "shadow-xl shadow-slate-200/50"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-slate-900 text-white hover:bg-slate-800 shadow-lg shadow-slate-900/20",
+      "secondary": "bg-white text-slate-900 border border-slate-200 hover:bg-slate-50",
+      "ghost": "text-slate-600 hover:bg-slate-100",
+      "cta_urgent": "bg-orange-500 text-white hover:bg-orange-600 shadow-lg shadow-orange-500/20"
+    },
+    "inputs": {
+      "style": "bg-white border-slate-200 focus:ring-2 focus:ring-slate-900 focus:border-transparent rounded-lg h-12"
+    },
+    "cards": {
+      "worker_card": "bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex flex-col gap-3 hover:border-slate-300 transition-colors",
+      "category_card": "group relative overflow-hidden rounded-2xl aspect-square bg-slate-100"
+    }
+  },
+  "layout_strategies": {
+    "mobile_nav": {
+      "type": "Bottom Tab Bar",
+      "height": "h-16",
+      "style": "fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md border-t border-slate-200 z-50 flex justify-around items-center"
+    },
+    "grids": {
+      "categories": "grid grid-cols-2 gap-4 p-4",
+      "workers": "flex flex-col gap-4 p-4"
+    }
+  },
+  "assets": {
+    "images": {
+      "carpenter": "https://images.unsplash.com/photo-1705760058049-b58119c416a9?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHwzfHxjYXJwZW50ZXIlMjB3b3JraW5nJTIwd29vZHxlbnwwfHx8fDE3NzMyNDk0NTR8MA&ixlib=rb-4.1.0&q=85",
+      "plumber": "https://images.pexels.com/photos/6419128/pexels-photo-6419128.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "electrician": "https://images.unsplash.com/photo-1595831708961-1b13c0dd2422?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MDV8MHwxfHNlYXJjaHw0fHxlbGVjdHJpY2lhbiUyMHdpcmluZ3xlbnwwfHx8fDE3NzMyNDk0NTV8MA&ixlib=rb-4.1.0&q=85",
+      "painter": "https://images.pexels.com/photos/6764270/pexels-photo-6764270.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "hero_bg": "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?q=80&w=2069&auto=format&fit=crop"
+    },
+    "icons": {
+      "library": "lucide-react",
+      "preferred_set": ["ShieldCheck", "Star", "MapPin", "Phone", "MessageSquare", "Hammer", "Wrench", "Zap", "Paintbrush"]
+    }
+  },
+  "instructions_to_main_agent": {
+    "general": [
+      "Implement a mobile-first layout. Assume the user is on a phone.",
+      "Use 'Manrope' for all headings and 'Inter' for body text.",
+      "The 'Verified' badge is the most important trust signal. Make it distinct (e.g., Blue checkmark with text).",
+      "Do not use generic gradients. Use flat, high-contrast colors for trust.",
+      "Ensure all touch targets (buttons, inputs) are at least 44px tall.",
+      "Use 'sonner' for all toast notifications."
+    ],
+    "pages": {
+      "home": {
+        "sections": [
+          "Hero Search: Simple, bold text 'Find trusted workers in [City]'.",
+          "Category Grid: 2x2 or 2xN grid of visually rich category cards.",
+          "Nearby Workers: Horizontal scroll list of top-rated workers."
+        ]
+      },
+      "worker_list": {
+        "layout": "Vertical list of cards.",
+        "filters": "Sticky top bar with City and Category chips."
+      },
+      "worker_detail": {
+        "layout": "Cover image top, profile picture overlap (LinkedIn style).",
+        "actions": "Floating bottom bar with 'Call Now' and 'Message' buttons."
+      },
+      "job_request": {
+        "layout": "Step-by-step form (Wizard style) to reduce cognitive load."
+      }
+    },
+    "accessibility": [
+      "Ensure text contrast is at least 4.5:1.",
+      "Add aria-labels to all icon-only buttons.",
+      "Support keyboard navigation for all interactive elements."
+    ],
+    "universal_guidelines": [
+      "Don't make generic centered layouts. Use left-align for text mostly.",
+      "Create depth through layered design elements (z-index).",
+      "Use glass-morphism effects for the bottom nav bar (backdrop-blur-md).",
+      "Add data-testid to all interactive elements."
+    ]
+  }
+}
