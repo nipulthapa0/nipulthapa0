@@ -29,12 +29,14 @@ function authHeaders(token?: string) {
 }
 
 async function apiRequest<T>(path: string, options?: RequestInit): Promise<T> {
+  const mergedHeaders: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...((options?.headers as Record<string, string> | undefined) || {}),
+  };
+
   const response = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(options?.headers || {}),
-    },
     ...options,
+    headers: mergedHeaders,
   });
 
   if (!response.ok) {

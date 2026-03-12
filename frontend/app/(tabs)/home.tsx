@@ -528,7 +528,7 @@ export default function HomeScreen() {
           <View style={styles.modalCard}>
             <View style={styles.modalHeaderRow}>
               <Text style={styles.modalTitle}>Customer Access</Text>
-              <Pressable onPress={() => setCustomerModalVisible(false)}>
+              <Pressable testID="customer-modal-close" onPress={() => setCustomerModalVisible(false)}>
                 <MaterialCommunityIcons name="close" size={22} color="#0F172A" />
               </Pressable>
             </View>
@@ -541,6 +541,7 @@ export default function HomeScreen() {
               ].map((mode) => (
                 <Pressable
                   key={mode.key}
+                  testID={`customer-mode-${mode.key}`}
                   style={[styles.modeChip, customerAuthMode === mode.key && styles.modeChipActive]}
                   onPress={() => setCustomerAuthMode(mode.key as "login" | "register" | "otp")}
                 >
@@ -554,6 +555,7 @@ export default function HomeScreen() {
             {customerAuthMode === "login" && (
               <View style={styles.modalFormWrap}>
                 <TextInput
+                  testID="customer-login-identifier"
                   value={customerForm.identifier}
                   onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, identifier: value }))}
                   placeholder="Email or phone"
@@ -561,6 +563,7 @@ export default function HomeScreen() {
                   style={styles.modalInput}
                 />
                 <TextInput
+                  testID="customer-login-password"
                   value={customerForm.password}
                   onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, password: value }))}
                   placeholder="Password"
@@ -574,6 +577,7 @@ export default function HomeScreen() {
             {customerAuthMode === "register" && (
               <View style={styles.modalFormWrap}>
                 <TextInput
+                  testID="customer-register-name"
                   value={customerForm.name}
                   onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, name: value }))}
                   placeholder="Full name"
@@ -581,6 +585,7 @@ export default function HomeScreen() {
                   style={styles.modalInput}
                 />
                 <TextInput
+                  testID="customer-register-email"
                   value={customerForm.email}
                   onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, email: value }))}
                   placeholder="Email"
@@ -588,6 +593,7 @@ export default function HomeScreen() {
                   style={styles.modalInput}
                 />
                 <TextInput
+                  testID="customer-register-phone"
                   value={customerForm.phone}
                   onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, phone: value }))}
                   placeholder="Phone"
@@ -596,6 +602,7 @@ export default function HomeScreen() {
                   style={styles.modalInput}
                 />
                 <TextInput
+                  testID="customer-register-password"
                   value={customerForm.password}
                   onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, password: value }))}
                   placeholder="Password"
@@ -609,6 +616,7 @@ export default function HomeScreen() {
             {customerAuthMode === "otp" && (
               <View style={styles.modalFormWrap}>
                 <TextInput
+                  testID="customer-otp-phone"
                   value={customerForm.phone}
                   onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, phone: value }))}
                   placeholder="Phone"
@@ -617,6 +625,7 @@ export default function HomeScreen() {
                   style={styles.modalInput}
                 />
                 <TextInput
+                  testID="customer-otp-code"
                   value={customerForm.otp}
                   onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, otp: value }))}
                   placeholder="Enter OTP"
@@ -629,12 +638,13 @@ export default function HomeScreen() {
             )}
 
             <View style={styles.modalActionsRow}>
-              <Pressable style={[styles.authBtn, styles.lightBtn]} onPress={() => setCustomerModalVisible(false)}>
+              <Pressable testID="customer-auth-cancel" style={[styles.authBtn, styles.lightBtn]} onPress={() => setCustomerModalVisible(false)}>
                 <Text style={styles.lightBtnText}>Cancel</Text>
               </Pressable>
               {customerAuthMode === "otp" ? (
                 <>
                   <Pressable
+                    testID="customer-send-otp"
                     style={[styles.authBtn, styles.darkBtn]}
                     disabled={authLoading}
                     onPress={handleCustomerAuth}
@@ -642,6 +652,7 @@ export default function HomeScreen() {
                     <Text style={styles.darkBtnText}>{authLoading ? "Sending" : "Send OTP"}</Text>
                   </Pressable>
                   <Pressable
+                    testID="customer-verify-otp"
                     style={[styles.authBtn, styles.orangeBtn]}
                     disabled={authLoading}
                     onPress={handleVerifyOtp}
@@ -651,6 +662,7 @@ export default function HomeScreen() {
                 </>
               ) : (
                 <Pressable
+                  testID="customer-auth-continue"
                   style={[styles.authBtn, styles.darkBtn]}
                   disabled={authLoading}
                   onPress={handleCustomerAuth}
@@ -671,7 +683,7 @@ export default function HomeScreen() {
           <View style={styles.modalCardLarge}>
             <View style={styles.modalHeaderRow}>
               <Text style={styles.modalTitle}>Employee Signup</Text>
-              <Pressable onPress={() => setEmployeeModalVisible(false)}>
+              <Pressable testID="employee-modal-close" onPress={() => setEmployeeModalVisible(false)}>
                 <MaterialCommunityIcons name="close" size={22} color="#0F172A" />
               </Pressable>
             </View>
@@ -691,6 +703,7 @@ export default function HomeScreen() {
               ].map(([key, label]) => (
                 <TextInput
                   key={key}
+                  testID={`employee-${key}`}
                   value={(employeeForm as any)[key]}
                   onChangeText={(value) => setEmployeeForm((prev) => ({ ...prev, [key]: value }))}
                   placeholder={label}
@@ -708,6 +721,7 @@ export default function HomeScreen() {
               ))}
 
               <TextInput
+                testID="employee-profile-photo"
                 value={employeeForm.profile_photo_base64}
                 onChangeText={(value) =>
                   setEmployeeForm((prev) => ({ ...prev, profile_photo_base64: value }))
@@ -724,10 +738,10 @@ export default function HomeScreen() {
             </ScrollView>
 
             <View style={styles.modalActionsRow}>
-              <Pressable style={[styles.authBtn, styles.lightBtn]} onPress={() => setEmployeeModalVisible(false)}>
+              <Pressable testID="employee-cancel" style={[styles.authBtn, styles.lightBtn]} onPress={() => setEmployeeModalVisible(false)}>
                 <Text style={styles.lightBtnText}>Cancel</Text>
               </Pressable>
-              <Pressable style={[styles.authBtn, styles.orangeBtn]} onPress={handleEmployeeSignup}>
+              <Pressable testID="employee-submit" style={[styles.authBtn, styles.orangeBtn]} onPress={handleEmployeeSignup}>
                 <Text style={styles.darkBtnText}>{authLoading ? "Submitting" : "Submit"}</Text>
               </Pressable>
             </View>

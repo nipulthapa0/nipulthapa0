@@ -30,6 +30,7 @@ type FormState = {
 
 export default function JobRequestScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const workerId = Array.isArray(id) ? id[0] : id;
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
@@ -70,10 +71,10 @@ export default function JobRequestScreen() {
   }, []);
 
   const submit = async () => {
-    if (!id) return;
+    if (!workerId) return;
     setSubmitting(true);
     try {
-      await postJobRequest({ worker_id: id, ...form }, session?.token);
+      await postJobRequest({ worker_id: workerId, ...form }, session?.token);
       Alert.alert("Request submitted", "Worker will contact you soon.", [
         { text: "OK", onPress: () => router.replace("/(tabs)/requests" as never) },
       ]);
