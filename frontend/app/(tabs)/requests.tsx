@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -10,21 +10,37 @@ import {
   View,
 } from "react-native";
 
-import { getJobRequests } from "../../src/services/api";
-import type { JobRequest } from "../../src/types";
+import { getCustomerSession } from "../../src/auth/session";
+import { getJobRequests, getMyJobRequests } from "../../src/services/api";
+import type { CustomerAuthSession, JobRequest } from "../../src/types";
 
 export default function RequestsScreen() {
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [requests, setRequests] = useState<JobRequest[]>([]);
+  const [session, setSession] = useState<CustomerAuthSession | null>(null);
+
+  useEffect(() => {
+    const loadSession = async () => {
+      const value = await getCustomerSession();
+      setSession(value);
+      if (value) {
+        setLoading(true);
+        try {
+          const data = await getMyJobRequests(value.token);
+          setRequests(data);
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
+    loadSession();
+  }, []);
 
   const fetchRequests = async () => {
-    if (!phone.trim()) {
-      return;
-    }
     setLoading(true);
     try {
-      const data = await getJobRequests(phone.trim());
+      const data = session ? await getMyJobRequests(session.token) : await getJobRequests(phone.trim());
       setRequests(data);
     } finally {
       setLoading(false);
@@ -35,19 +51,30 @@ export default function RequestsScreen() {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>Track Your Job Requests</Text>
-        <Text style={styles.subtitle}>Enter your phone number used during booking.</Text>
+        <Text style={styles.subtitle}>
+          {session
+            ? `Logged in as ${session.customer.name}. Fetching your account requests.`
+            : "Enter your phone number used during booking or login from Home for account tracking."}
+        </Text>
 
-        <TextInput
-          testID="request-phone"
-          value={phone}
-          onChangeText={setPhone}
-          keyboardType="phone-pad"
-          placeholder="Phone number"
-          placeholderTextColor="#94A3B8"
-          style={styles.input}
-        />
+        {!session && (
+          <TextInput
+            testID="request-phone"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+            placeholder="Phone number"
+            placeholderTextColor="#94A3B8"
+            style={styles.input}
+          />
+        )}
 
-        <Pressable testID="fetch-requests" style={styles.button} onPress={fetchRequests}>
+        <Pressable
+          testID="fetch-requests"
+          style={styles.button}
+          onPress={fetchRequests}
+          disabled={!session && !phone.trim()}
+        >
           <Text style={styles.buttonText}>Fetch Requests</Text>
         </Pressable>
 

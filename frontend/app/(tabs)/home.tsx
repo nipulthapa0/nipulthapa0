@@ -4,8 +4,12 @@ import * as Location from "expo-location";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
+  KeyboardAvoidingView,
   Linking,
+  Modal,
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -19,8 +23,20 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { categoryMeta } from "../../src/data/images";
 import { portraitSlides, workerPortraits } from "../../src/data/portraits";
-import { getCategories, getWorkers } from "../../src/services/api";
-import type { Category, Worker } from "../../src/types";
+import {
+  addFavorite,
+  getCategories,
+  getFavorites,
+  getWorkers,
+  loginCustomerPassword,
+  registerCustomer,
+  requestCustomerOtp,
+  removeFavorite,
+  signupEmployee,
+  verifyCustomerOtp,
+} from "../../src/services/api";
+import { clearCustomerSession, getCustomerSession, saveCustomerSession } from "../../src/auth/session";
+import type { Category, CustomerAuthSession, EmployeeSignupPayload, Worker } from "../../src/types";
 
 const CONTAIN_IMAGE_KEYS = new Set([
   "electrician",
@@ -43,6 +59,36 @@ export default function HomeScreen() {
   const [search, setSearch] = useState("");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [customerSession, setCustomerSession] = useState<CustomerAuthSession | null>(null);
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
+
+  const [customerModalVisible, setCustomerModalVisible] = useState(false);
+  const [employeeModalVisible, setEmployeeModalVisible] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [customerAuthMode, setCustomerAuthMode] = useState<"login" | "register" | "otp">("login");
+  const [otpPreview, setOtpPreview] = useState("");
+  const [customerForm, setCustomerForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    identifier: "",
+    password: "",
+    otp: "",
+  });
+  const [employeeForm, setEmployeeForm] = useState({
+    full_name: "",
+    email: "",
+    password: "",
+    phone: "",
+    category: "carpenter",
+    city: "",
+    experience_years: "",
+    id_proof_number: "",
+    profile_photo_base64: "",
+    skills: "",
+    hourly_rate: "",
+    service_area: "",
+  });
 
   const fetchWorkers = useCallback(async () => {
     setLoading(true);
@@ -69,6 +115,28 @@ export default function HomeScreen() {
     fetchWorkers();
   }, [fetchWorkers]);
 
+  const loadFavorites = useCallback(async (token: string) => {
+    const favorites = await getFavorites(token);
+    setFavoriteIds(new Set(favorites.map((item) => item.id)));
+  }, []);
+
+  useEffect(() => {
+    const bootstrapAuth = async () => {
+      const session = await getCustomerSession();
+      if (!session) {
+        return;
+      }
+      setCustomerSession(session);
+      try {
+        await loadFavorites(session.token);
+      } catch {
+        await clearCustomerSession();
+        setCustomerSession(null);
+      }
+    };
+    bootstrapAuth();
+  }, [loadFavorites]);
+
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentSlide((prev) => {
@@ -93,6 +161,142 @@ export default function HomeScreen() {
     }
     const position = await Location.getCurrentPositionAsync({});
     setCoords({ lat: position.coords.latitude, lng: position.coords.longitude });
+  };
+
+  const handleCustomerAuth = async () => {
+    setAuthLoading(true);
+    try {
+      if (customerAuthMode === "login") {
+        const session = await loginCustomerPassword({
+          identifier: customerForm.identifier,
+          password: customerForm.password,
+        });
+        await saveCustomerSession(session);
+        setCustomerSession(session);
+        await loadFavorites(session.token);
+        setCustomerModalVisible(false);
+        return;
+      }
+
+      if (customerAuthMode === "register") {
+        const session = await registerCustomer({
+          name: customerForm.name,
+          email: customerForm.email,
+          phone: customerForm.phone,
+          password: customerForm.password,
+        });
+        await saveCustomerSession(session);
+        setCustomerSession(session);
+        await loadFavorites(session.token);
+        setCustomerModalVisible(false);
+        return;
+      }
+
+      if (!customerForm.phone.trim()) {
+        Alert.alert("Phone required", "Enter phone number to request OTP.");
+        return;
+      }
+      const otp = await requestCustomerOtp(customerForm.phone.trim());
+      setOtpPreview(otp.otp_preview);
+      Alert.alert("OTP generated", `Use this OTP for now: ${otp.otp_preview}`);
+    } catch (error: any) {
+      Alert.alert("Auth failed", error?.message || "Please try again");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!customerForm.phone.trim() || !customerForm.otp.trim()) {
+      Alert.alert("Missing fields", "Enter phone and OTP");
+      return;
+    }
+    setAuthLoading(true);
+    try {
+      const session = await verifyCustomerOtp({
+        phone: customerForm.phone.trim(),
+        otp: customerForm.otp.trim(),
+      });
+      await saveCustomerSession(session);
+      setCustomerSession(session);
+      await loadFavorites(session.token);
+      setCustomerModalVisible(false);
+      setOtpPreview("");
+    } catch (error: any) {
+      Alert.alert("OTP verification failed", error?.message || "Please try again");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleEmployeeSignup = async () => {
+    if (!employeeForm.profile_photo_base64.trim()) {
+      Alert.alert("Profile photo required", "Paste profile photo data URI/base64 string.");
+      return;
+    }
+
+    setAuthLoading(true);
+    try {
+      const payload: EmployeeSignupPayload = {
+        full_name: employeeForm.full_name,
+        email: employeeForm.email,
+        password: employeeForm.password,
+        phone: employeeForm.phone,
+        category: employeeForm.category,
+        city: employeeForm.city,
+        experience_years: Number(employeeForm.experience_years || 0),
+        id_proof_number: employeeForm.id_proof_number,
+        profile_photo_base64: employeeForm.profile_photo_base64,
+        skills: employeeForm.skills
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean),
+        hourly_rate: Number(employeeForm.hourly_rate || 0),
+        service_area: employeeForm.service_area,
+      };
+
+      const response: any = await signupEmployee(payload);
+      Alert.alert(
+        "Signup submitted",
+        `Status: ${response?.status || "pending_approval"}. Verification badge: ${response?.verification_badge || "unverified"}`,
+      );
+      setEmployeeModalVisible(false);
+    } catch (error: any) {
+      Alert.alert("Signup failed", error?.message || "Please try again");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await clearCustomerSession();
+    setCustomerSession(null);
+    setFavoriteIds(new Set());
+  };
+
+  const toggleFavorite = async (workerId: string) => {
+    if (!customerSession) {
+      Alert.alert("Login needed", "Please login as customer to save favorites.");
+      setCustomerModalVisible(true);
+      return;
+    }
+
+    const alreadyFavorite = favoriteIds.has(workerId);
+    try {
+      if (alreadyFavorite) {
+        await removeFavorite(workerId, customerSession.token);
+        setFavoriteIds((prev) => {
+          const next = new Set(prev);
+          next.delete(workerId);
+          return next;
+        });
+      } else {
+        await addFavorite(workerId, customerSession.token);
+        setFavoriteIds((prev) => new Set([...prev, workerId]));
+      }
+    } catch {
+      Alert.alert("Could not update favorites", "Please try again.");
+    }
   };
 
   return (
@@ -143,6 +347,47 @@ export default function HomeScreen() {
             ))}
           </View>
         </Animated.View>
+
+        <View style={styles.authRow}>
+          <View style={styles.authCard}>
+            <Text style={styles.authTitle}>Customer Login</Text>
+            <Text style={styles.authSubtitle}>
+              {customerSession
+                ? `Welcome, ${customerSession.customer.name}`
+                : "Login to track requests + save favorites"}
+            </Text>
+            {customerSession ? (
+              <View style={styles.authActionsRow}>
+                <Pressable style={[styles.authBtn, styles.darkBtn]} onPress={() => router.push("/requests" as never)}>
+                  <Text style={styles.darkBtnText}>My Requests</Text>
+                </Pressable>
+                <Pressable style={[styles.authBtn, styles.lightBtn]} onPress={handleLogout}>
+                  <Text style={styles.lightBtnText}>Logout</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable
+                testID="open-customer-login"
+                style={[styles.authBtn, styles.darkBtn]}
+                onPress={() => setCustomerModalVisible(true)}
+              >
+                <Text style={styles.darkBtnText}>Open Login</Text>
+              </Pressable>
+            )}
+          </View>
+
+          <View style={styles.authCard}>
+            <Text style={styles.authTitle}>Employee Signup</Text>
+            <Text style={styles.authSubtitle}>Submit profile for admin review and unverified badge.</Text>
+            <Pressable
+              testID="open-employee-signup"
+              style={[styles.authBtn, styles.orangeBtn]}
+              onPress={() => setEmployeeModalVisible(true)}
+            >
+              <Text style={styles.darkBtnText}>Signup Now</Text>
+            </Pressable>
+          </View>
+        </View>
 
         <View style={styles.searchRow}>
           <TextInput
@@ -214,12 +459,25 @@ export default function HomeScreen() {
               >
                 <View style={styles.workerTop}>
                   <Text style={styles.workerName}>{worker.name}</Text>
-                  {worker.verified && (
-                    <View style={styles.badge}>
-                      <MaterialCommunityIcons name="shield-check" color="#2563EB" size={16} />
-                      <Text style={styles.badgeText}>Verified</Text>
-                    </View>
-                  )}
+                  <View style={styles.workerTopRight}>
+                    <Pressable
+                      testID={`favorite-${worker.id}`}
+                      style={styles.favoriteBtn}
+                      onPress={() => toggleFavorite(worker.id)}
+                    >
+                      <MaterialCommunityIcons
+                        name={favoriteIds.has(worker.id) ? "heart" : "heart-outline"}
+                        size={18}
+                        color={favoriteIds.has(worker.id) ? "#DC2626" : "#334155"}
+                      />
+                    </Pressable>
+                    {worker.verified && (
+                      <View style={styles.badge}>
+                        <MaterialCommunityIcons name="shield-check" color="#2563EB" size={16} />
+                        <Text style={styles.badgeText}>Verified</Text>
+                      </View>
+                    )}
+                  </View>
                 </View>
 
                 <Text style={styles.workerMeta}>
@@ -261,6 +519,221 @@ export default function HomeScreen() {
           ))
         )}
       </ScrollView>
+
+      <Modal visible={customerModalVisible} animationType="slide" transparent>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.modalOverlay}
+        >
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeaderRow}>
+              <Text style={styles.modalTitle}>Customer Access</Text>
+              <Pressable onPress={() => setCustomerModalVisible(false)}>
+                <MaterialCommunityIcons name="close" size={22} color="#0F172A" />
+              </Pressable>
+            </View>
+
+            <View style={styles.modeRow}>
+              {[
+                { key: "login", label: "Login" },
+                { key: "register", label: "Register" },
+                { key: "otp", label: "Phone OTP" },
+              ].map((mode) => (
+                <Pressable
+                  key={mode.key}
+                  style={[styles.modeChip, customerAuthMode === mode.key && styles.modeChipActive]}
+                  onPress={() => setCustomerAuthMode(mode.key as "login" | "register" | "otp")}
+                >
+                  <Text style={[styles.modeText, customerAuthMode === mode.key && styles.modeTextActive]}>
+                    {mode.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+
+            {customerAuthMode === "login" && (
+              <View style={styles.modalFormWrap}>
+                <TextInput
+                  value={customerForm.identifier}
+                  onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, identifier: value }))}
+                  placeholder="Email or phone"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.modalInput}
+                />
+                <TextInput
+                  value={customerForm.password}
+                  onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, password: value }))}
+                  placeholder="Password"
+                  placeholderTextColor="#94A3B8"
+                  secureTextEntry
+                  style={styles.modalInput}
+                />
+              </View>
+            )}
+
+            {customerAuthMode === "register" && (
+              <View style={styles.modalFormWrap}>
+                <TextInput
+                  value={customerForm.name}
+                  onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, name: value }))}
+                  placeholder="Full name"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.modalInput}
+                />
+                <TextInput
+                  value={customerForm.email}
+                  onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, email: value }))}
+                  placeholder="Email"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.modalInput}
+                />
+                <TextInput
+                  value={customerForm.phone}
+                  onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, phone: value }))}
+                  placeholder="Phone"
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="phone-pad"
+                  style={styles.modalInput}
+                />
+                <TextInput
+                  value={customerForm.password}
+                  onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, password: value }))}
+                  placeholder="Password"
+                  placeholderTextColor="#94A3B8"
+                  secureTextEntry
+                  style={styles.modalInput}
+                />
+              </View>
+            )}
+
+            {customerAuthMode === "otp" && (
+              <View style={styles.modalFormWrap}>
+                <TextInput
+                  value={customerForm.phone}
+                  onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, phone: value }))}
+                  placeholder="Phone"
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="phone-pad"
+                  style={styles.modalInput}
+                />
+                <TextInput
+                  value={customerForm.otp}
+                  onChangeText={(value) => setCustomerForm((prev) => ({ ...prev, otp: value }))}
+                  placeholder="Enter OTP"
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="number-pad"
+                  style={styles.modalInput}
+                />
+                {!!otpPreview && <Text style={styles.otpPreview}>Current OTP (build mode): {otpPreview}</Text>}
+              </View>
+            )}
+
+            <View style={styles.modalActionsRow}>
+              <Pressable style={[styles.authBtn, styles.lightBtn]} onPress={() => setCustomerModalVisible(false)}>
+                <Text style={styles.lightBtnText}>Cancel</Text>
+              </Pressable>
+              {customerAuthMode === "otp" ? (
+                <>
+                  <Pressable
+                    style={[styles.authBtn, styles.darkBtn]}
+                    disabled={authLoading}
+                    onPress={handleCustomerAuth}
+                  >
+                    <Text style={styles.darkBtnText}>{authLoading ? "Sending" : "Send OTP"}</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.authBtn, styles.orangeBtn]}
+                    disabled={authLoading}
+                    onPress={handleVerifyOtp}
+                  >
+                    <Text style={styles.darkBtnText}>{authLoading ? "Verifying" : "Verify"}</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <Pressable
+                  style={[styles.authBtn, styles.darkBtn]}
+                  disabled={authLoading}
+                  onPress={handleCustomerAuth}
+                >
+                  <Text style={styles.darkBtnText}>{authLoading ? "Please wait" : "Continue"}</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      <Modal visible={employeeModalVisible} animationType="slide" transparent>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.modalOverlay}
+        >
+          <View style={styles.modalCardLarge}>
+            <View style={styles.modalHeaderRow}>
+              <Text style={styles.modalTitle}>Employee Signup</Text>
+              <Pressable onPress={() => setEmployeeModalVisible(false)}>
+                <MaterialCommunityIcons name="close" size={22} color="#0F172A" />
+              </Pressable>
+            </View>
+            <ScrollView contentContainerStyle={styles.modalFormWrap}>
+              {[
+                ["full_name", "Full name"],
+                ["email", "Email"],
+                ["password", "Password"],
+                ["phone", "Phone"],
+                ["category", "Category (carpenter/plumber/electrician/painter/mason/laborer)"],
+                ["city", "City"],
+                ["experience_years", "Experience years"],
+                ["id_proof_number", "ID proof number"],
+                ["skills", "Skills (comma separated)"],
+                ["hourly_rate", "Hourly rate"],
+                ["service_area", "Service area"],
+              ].map(([key, label]) => (
+                <TextInput
+                  key={key}
+                  value={(employeeForm as any)[key]}
+                  onChangeText={(value) => setEmployeeForm((prev) => ({ ...prev, [key]: value }))}
+                  placeholder={label}
+                  placeholderTextColor="#94A3B8"
+                  secureTextEntry={key === "password"}
+                  keyboardType={
+                    key === "hourly_rate" || key === "experience_years"
+                      ? "number-pad"
+                      : key === "phone"
+                        ? "phone-pad"
+                        : "default"
+                  }
+                  style={styles.modalInput}
+                />
+              ))}
+
+              <TextInput
+                value={employeeForm.profile_photo_base64}
+                onChangeText={(value) =>
+                  setEmployeeForm((prev) => ({ ...prev, profile_photo_base64: value }))
+                }
+                placeholder="Profile photo as base64 data URI"
+                placeholderTextColor="#94A3B8"
+                multiline
+                style={[styles.modalInput, styles.profilePhotoInput]}
+              />
+
+              <Text style={styles.pendingHint}>
+                Note: Signup status will be PENDING APPROVAL with UNVERIFIED badge.
+              </Text>
+            </ScrollView>
+
+            <View style={styles.modalActionsRow}>
+              <Pressable style={[styles.authBtn, styles.lightBtn]} onPress={() => setEmployeeModalVisible(false)}>
+                <Text style={styles.lightBtnText}>Cancel</Text>
+              </Pressable>
+              <Pressable style={[styles.authBtn, styles.orangeBtn]} onPress={handleEmployeeSignup}>
+                <Text style={styles.darkBtnText}>{authLoading ? "Submitting" : "Submit"}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -305,6 +778,20 @@ const styles = StyleSheet.create({
   },
   heroDot: { width: 6, height: 6, borderRadius: 999, backgroundColor: "#94A3B8" },
   heroDotActive: { backgroundColor: "#FFFFFF", width: 16 },
+  authRow: { flexDirection: "row", gap: 10 },
+  authCard: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: 14,
+    padding: 12,
+    gap: 10,
+  },
+  authTitle: { fontSize: 16, fontWeight: "800", color: "#0F172A" },
+  authSubtitle: { fontSize: 12, color: "#475569", minHeight: 34 },
+  authBtn: { flex: 1, minHeight: 42, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  authActionsRow: { flexDirection: "row", gap: 8 },
   searchRow: { flexDirection: "row", gap: 10 },
   input: {
     backgroundColor: "#FFFFFF",
@@ -349,6 +836,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   workerTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  workerTopRight: { flexDirection: "row", alignItems: "center", gap: 8 },
+  favoriteBtn: {
+    minHeight: 32,
+    minWidth: 32,
+    borderRadius: 999,
+    backgroundColor: "#F8FAFC",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+  },
   workerName: { fontSize: 20, fontWeight: "800", color: "#020617", flex: 1, paddingRight: 8 },
   badge: {
     backgroundColor: "#DBEAFE",
@@ -369,4 +867,58 @@ const styles = StyleSheet.create({
   orangeBtn: { backgroundColor: "#F97316" },
   darkBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
   lightBtnText: { color: "#0F172A", fontWeight: "800", fontSize: 13 },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(15, 23, 42, 0.45)",
+    justifyContent: "flex-end",
+  },
+  modalCard: {
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 20,
+    gap: 12,
+  },
+  modalCardLarge: {
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    maxHeight: "88%",
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 20,
+    gap: 12,
+  },
+  modalHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  modalTitle: { fontSize: 22, fontWeight: "800", color: "#020617" },
+  modeRow: { flexDirection: "row", gap: 8 },
+  modeChip: {
+    flex: 1,
+    minHeight: 38,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
+  },
+  modeChipActive: { backgroundColor: "#0F172A", borderColor: "#0F172A" },
+  modeText: { color: "#334155", fontSize: 12, fontWeight: "700" },
+  modeTextActive: { color: "#FFFFFF" },
+  modalFormWrap: { gap: 10, paddingBottom: 10 },
+  modalInput: {
+    minHeight: 46,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    paddingHorizontal: 12,
+    color: "#0F172A",
+    backgroundColor: "#FFFFFF",
+  },
+  profilePhotoInput: { minHeight: 90, textAlignVertical: "top", paddingTop: 10 },
+  modalActionsRow: { flexDirection: "row", gap: 8 },
+  otpPreview: { fontSize: 13, fontWeight: "700", color: "#1E3A8A" },
+  pendingHint: { fontSize: 12, color: "#475569", fontWeight: "600" },
 });

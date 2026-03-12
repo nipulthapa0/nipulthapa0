@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -14,7 +14,9 @@ import {
   View,
 } from "react-native";
 
+import { getCustomerSession } from "../../src/auth/session";
 import { postJobRequest } from "../../src/services/api";
+import type { CustomerAuthSession } from "../../src/types";
 
 type FormState = {
   customer_name: string;
@@ -31,6 +33,7 @@ export default function JobRequestScreen() {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+  const [session, setSession] = useState<CustomerAuthSession | null>(null);
   const [form, setForm] = useState<FormState>({
     customer_name: "",
     phone: "",
@@ -51,11 +54,26 @@ export default function JobRequestScreen() {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
+  useEffect(() => {
+    const loadSession = async () => {
+      const value = await getCustomerSession();
+      setSession(value);
+      if (value) {
+        setForm((prev) => ({
+          ...prev,
+          customer_name: prev.customer_name || value.customer.name,
+          phone: prev.phone || value.customer.phone,
+        }));
+      }
+    };
+    loadSession();
+  }, []);
+
   const submit = async () => {
     if (!id) return;
     setSubmitting(true);
     try {
-      await postJobRequest({ worker_id: id, ...form });
+      await postJobRequest({ worker_id: id, ...form }, session?.token);
       Alert.alert("Request submitted", "Worker will contact you soon.", [
         { text: "OK", onPress: () => router.replace("/(tabs)/requests" as never) },
       ]);

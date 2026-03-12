@@ -2,8 +2,12 @@ import Constants from "expo-constants";
 
 import type {
   Category,
+  Customer,
+  CustomerAuthSession,
+  EmployeeSignupPayload,
   ChatMessage,
   JobRequest,
+  OtpRequestResponse,
   Review,
   Worker,
 } from "../types";
@@ -16,6 +20,13 @@ const configUrl =
   "";
 
 const API_BASE = `${configUrl.replace(/\/$/, "")}/api`;
+
+function authHeaders(token?: string) {
+  if (!token) {
+    return {} as Record<string, string>;
+  }
+  return { Authorization: `Bearer ${token}` } as Record<string, string>;
+}
 
 async function apiRequest<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -72,9 +83,10 @@ export async function postJobRequest(payload: {
   job_details: string;
   preferred_date: string;
   budget: string;
-}) {
+}, token?: string) {
   return apiRequest<JobRequest>("/job-requests", {
     method: "POST",
+    headers: authHeaders(token),
     body: JSON.stringify(payload),
   });
 }
@@ -85,6 +97,12 @@ export async function getJobRequests(phone: string) {
     query.set("phone", phone);
   }
   return apiRequest<JobRequest[]>(`/job-requests?${query.toString()}`);
+}
+
+export async function getMyJobRequests(token: string) {
+  return apiRequest<JobRequest[]>("/job-requests", {
+    headers: authHeaders(token),
+  });
 }
 
 export async function getChatMessages(workerId: string) {
@@ -98,5 +116,71 @@ export async function postChatMessage(
   return apiRequest<ChatMessage>(`/workers/${workerId}/chat`, {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+export async function registerCustomer(payload: {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+}) {
+  return apiRequest<CustomerAuthSession>("/auth/customer/register", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function loginCustomerPassword(payload: { identifier: string; password: string }) {
+  return apiRequest<CustomerAuthSession>("/auth/customer/login/password", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function requestCustomerOtp(phone: string) {
+  return apiRequest<OtpRequestResponse>("/auth/customer/request-otp", {
+    method: "POST",
+    body: JSON.stringify({ phone }),
+  });
+}
+
+export async function verifyCustomerOtp(payload: { phone: string; otp: string }) {
+  return apiRequest<CustomerAuthSession>("/auth/customer/verify-otp", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getCustomerMe(token: string) {
+  return apiRequest<Customer>("/auth/customer/me", {
+    headers: authHeaders(token),
+  });
+}
+
+export async function signupEmployee(payload: EmployeeSignupPayload) {
+  return apiRequest("/employee-signup", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function addFavorite(workerId: string, token: string) {
+  return apiRequest<{ message: string }>(`/favorites/${workerId}`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+}
+
+export async function removeFavorite(workerId: string, token: string) {
+  return apiRequest<{ message: string }>(`/favorites/${workerId}`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+}
+
+export async function getFavorites(token: string) {
+  return apiRequest<Worker[]>("/favorites", {
+    headers: authHeaders(token),
   });
 }
